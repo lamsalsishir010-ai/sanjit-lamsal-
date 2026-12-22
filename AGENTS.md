@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Portfolio architecture
+- Keep editable portfolio content in src/lib/portfolio.ts; absent personal facts stay explicit placeholders so the site never asserts invented credentials.
+- Contact enquiries use a validated TanStack server function and private Lovable Cloud table; success requires a saved row, and owner email is secondary to storage.

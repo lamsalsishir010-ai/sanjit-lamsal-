@@ -1,23 +1,61 @@
-import { createFileRoute } from "@tanstack/react-router";
-
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
-export const Route = createFileRoute("/")({
-  component: Index,
+import { createFileRoute } from '@tanstack/react-router';
+import { useEffect, useState } from 'react';
+import { ArrowUpRight, ArrowDown, ArrowUp, Sun, Moon, Menu, X, Code2, Atom, Sparkles, Mail, GraduationCap, BookOpen, Heart, Pause, Play, Braces, ChevronRight } from 'lucide-react';
+import { portfolio, sections } from '@/lib/portfolio';
+import sculpture from '@/assets/sculpture.asset.json';
+import { SectionHeading, ProfilePlaceholder, SkillSymbol, SocialLinks, ProjectCards } from '@/components/portfolio-pieces';
+import { ContactForm } from '@/components/contact-form';
+export const Route = createFileRoute('/')({
+  head: () => ({
+    meta: [
+      { title: 'Sanjit Lamsal — Developer & Creative Thinker' },
+      { name: 'description', content: 'Meet Sanjit Lamsal, an aspiring developer and creative thinker. Explore technical interests, projects, and a journey of continuous learning.' },
+      { property: 'og:title', content: 'Sanjit Lamsal — Developer & Creative Thinker' },
+      { property: 'og:description', content: 'Curiosity into code. Ideas into experiences. The personal portfolio of Sanjit Lamsal.' },
+      { property: 'og:type', content: 'website' },
+      { property: 'og:url', content: 'https://sanjitlamsal.com.np/' },
+      { name: 'twitter:card', content: 'summary_large_image' },
+    ],
+    links: [{ rel: 'canonical', href: 'https://sanjitlamsal.com.np/' }],
+  }),
+  component: Portfolio,
 });
-
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
+function Portfolio() {
+  const [light, setLight] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [active, setActive] = useState('home');
+  const [role, setRole] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    setReady(true);
+    setPlaying(!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('revealed'); });
+    }, { threshold: 0.08 });
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+    const update = () => {
+      let current = 'home';
+      sections.forEach(section => { const el = document.getElementById(section.toLowerCase()); if (el && el.getBoundingClientRect().top <= 180) current = section.toLowerCase(); });
+      setActive(current);
+    };
+    window.addEventListener('scroll', update, { passive: true });
+    return () => { observer.disconnect(); window.removeEventListener('scroll', update); };
+  }, []);
+  useEffect(() => { if (!playing) return; const timer = window.setInterval(() => setRole(i => (i + 1) % portfolio.roles.length), 3500); return () => window.clearInterval(timer); }, [playing]);
+  useEffect(() => { document.documentElement.classList.toggle('light', light); return () => document.documentElement.classList.remove('light'); }, [light]);
+  useEffect(() => { if (!menuOpen) return; const close = (event: KeyboardEvent) => { if (event.key === 'Escape') setMenuOpen(false); }; window.addEventListener('keydown', close); return () => window.removeEventListener('keydown', close); }, [menuOpen]);
+  return <div className="portfolio-site" data-ready={ready}><a className="skip-link" href="#main">Skip to content</a>
+    <header className="site-header"><div className="nav-container"><a href="#home" className="brand" aria-label="Sanjit home">SANJIT<span>.</span></a><nav className="desktop-nav" aria-label="Main navigation">{sections.map(item => <a key={item} href={`#${item.toLowerCase()}`} className={active === item.toLowerCase() ? 'active' : ''} aria-current={active === item.toLowerCase() ? 'location' : undefined}>{item}</a>)}</nav><div className="nav-actions"><button className="theme-toggle" aria-label={light ? 'Switch to dark theme' : 'Switch to light theme'} onClick={() => setLight(!light)}>{light ? <Moon size={18}/> : <Sun size={18}/>}</button><a className="button button-primary nav-talk" href="#contact">Let’s Talk <ArrowUpRight size={15}/></a><button className="mobile-toggle" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={menuOpen} aria-controls="mobile-navigation" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X/> : <Menu/>}</button></div></div><nav id="mobile-navigation" className={`mobile-nav ${menuOpen ? 'open' : ''}`} aria-label="Mobile navigation" inert={!menuOpen}>{sections.map(item => <a key={item} href={`#${item.toLowerCase()}`} onClick={() => setMenuOpen(false)}>{item}<ArrowUpRight size={16}/></a>)}</nav></header>
+    <main id="main"><section id="home" className="hero section-shell"><div className="hero-ambient"/><div className="hero-copy"><div className="hello"><span/> HELLO, I’M</div><h1>Sanjit<br/><span className="gradient-text">Lamsal<span className="name-dot">.</span></span></h1><div className="role-line"><span className="role-dash"/><span key={role} className="role-text">{portfolio.roles[role]}</span><span className="typing-cursor"/>{ready && <button className="animation-toggle" onClick={() => setPlaying(!playing)} aria-label={playing ? 'Pause introduction' : 'Play introduction'}>{playing ? <Pause size={11}/> : <Play size={11}/>}</button>}</div><p className="hero-description">{portfolio.description}</p><div className="hero-buttons"><a className="button button-primary" href="#projects">View My Work <ArrowUpRight size={18}/></a><a className="button button-outline" href="#contact">Contact Me <Mail size={16}/></a></div><div className="hero-social"><SocialLinks/><span className="social-divider"/><span>Always curious. Always creating.</span></div></div>
+    <div className="hero-art"><div className="orb-orbit orbit-one"/><div className="orb-orbit orbit-two"/><img className="sculpture" src={portfolio.profileImage || sculpture.url} alt={portfolio.profileImage ? 'Sanjit Lamsal' : 'Sculptural chrome loop with violet and electric blue reflections'} width={1024} height={1024} fetchPriority="high"/><div className="floating-tech tech-react"><Atom size={30}/></div><div className="floating-tech tech-code"><Code2 size={27}/></div><div className="floating-tech tech-js">JS</div><div className="art-caption"><span className="tiny-square"/> CREATIVITY MEETS CODE</div><span className="art-star star-one">+</span><span className="art-star star-two">+</span></div>
+    <div className="hero-bottom"><a href="#about" className="scroll-indicator"><span className="mouse"><i/></span>SCROLL TO EXPLORE <ArrowDown size={13}/></a><span className="hero-bottom-note"><span/> A little code. A lot of possibility.</span></div></section>
+    <div className="tech-strip" aria-label="Technologies of interest"><div className="section-shell"><span className="strip-label">EXPLORING & CREATING WITH</span><span><Code2/> HTML & CSS</span><span><Braces/> JavaScript</span><span><Atom/> React</span><span className="tailwind-word"><b>≈</b> Tailwind CSS</span><span><Sparkles/> Creative thinking</span></div></div>
+    <section id="about" className="section-shell content-section"><SectionHeading number="01" eyebrow="THE PERSON BEHIND THE CODE" title="A little" accent="about me." description="Curiosity is my starting point. Creating is how I learn."/><div className="about-grid reveal"><div className="about-portrait"><ProfilePlaceholder/><div className="portrait-badge"><Code2 size={22}/><div>Learning. Building. Evolving.<span>One line of code at a time.</span></div></div></div><div className="about-copy"><span className="small-label">HELLO AGAIN <span>✦</span></span><h3>A curious mind.<br/>A creative approach.</h3><p>{portfolio.about}</p><p>{portfolio.ambition}</p><div className="about-values"><span><Sparkles size={15}/> Creativity</span><span><Code2 size={15}/> Problem solving</span><span><BookOpen size={15}/> Lifelong learning</span></div><div className="stats-grid">{portfolio.statistics.map(stat => <div className="stat-card" key={stat.label}><strong>{stat.value ?? '—'}<span>{stat.value !== null ? '+' : ''}</span></strong><span>{stat.label}</span>{stat.value === null && <small>To be added</small>}</div>)}</div></div></div></section>
+    <section id="skills" className="skills-section content-section"><div className="section-shell"><SectionHeading number="02" eyebrow="MY TOOLKIT" title="My technical" accent="skills." description="The tools and technologies I’m exploring to bring ideas to life."/><div className="skills-grid">{portfolio.skills.map(skill => <article className="skill-card glass-card reveal" key={skill.name}><div className={`skill-icon skill-${skill.color}`}><SkillSymbol symbol={skill.symbol}/></div><div className="skill-info"><h3>{skill.name}</h3><p>{skill.detail}</p></div><div className="skill-progress"><div className={`progress-track ${skill.level === null ? 'unrated' : ''}`} role={skill.level === null ? undefined : 'progressbar'} aria-label={`${skill.name} proficiency`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={skill.level === null ? undefined : Math.max(0, Math.min(100, skill.level))}><i style={{ width: skill.level === null ? '0%' : `${Math.max(0, Math.min(100, skill.level))}%` }}/></div><span>{skill.level === null ? 'Level not set' : `${skill.level}%`}</span></div></article>)}</div><p className="section-footnote">A growing toolkit, not a finish line. Skill levels will be added as my journey progresses.</p></div></section>
+    <section id="projects" className="section-shell content-section"><div className="projects-heading-row"><SectionHeading number="03" eyebrow="IDEAS INTO EXPERIENCES" title="Featured" accent="projects." description="A few spaces for the things I’m building, experimenting with, and imagining."/><span className="section-pill"><span/> WORK IN PROGRESS</span></div><ProjectCards/><p className="section-footnote">Sample concepts — ready to be replaced with my real projects.</p></section>
+    <section id="education" className="education-section content-section"><div className="section-shell"><SectionHeading number="04" eyebrow="ALWAYS A STUDENT" title="Education &" accent="learning." description="Every new experience is an opportunity to learn something meaningful."/><div className="education-grid"><div className="learning-card glass-card reveal"><div className="learning-icon"><GraduationCap size={31}/></div><h3>The journey<br/>never stops.</h3><p>Building a foundation through education, curiosity, and hands-on exploration.</p><div className="learning-quote"><span>“</span>Stay curious.<br/>Keep creating.</div></div><div className="timeline reveal">{portfolio.education.map((item, i) => <article className="timeline-item" key={item.institution}><div className="timeline-node">{i === 0 ? <GraduationCap size={19}/> : <BookOpen size={18}/>}</div><span className="timeline-date">{item.dates}</span><h3>{item.program}</h3><span className="timeline-institution">{item.institution}</span><p>{item.description}</p><span className="placeholder-label">EDITABLE PLACEHOLDER</span></article>)}</div></div></div></section>
+    <section id="contact" className="section-shell content-section contact-section"><SectionHeading number="05" eyebrow="LET’S MAKE SOMETHING GREAT" title="Let’s work" accent="together." description="Have an idea, a question, or just want to say hello? I’d love to hear from you."/><div className="contact-grid reveal"><div className="contact-copy"><div className="contact-orbit"><Mail size={29}/><Sparkles className="contact-spark" size={16}/></div><h3>Great things start<br/>with a conversation<span>.</span></h3><p>Whether it’s an interesting project, an opportunity to learn, or a shared love for technology — let’s connect.</p><div className="email-block"><span className="email-icon"><Mail size={19}/></span><div><span>DROP ME A LINE</span>{portfolio.email ? <a href={`mailto:${encodeURIComponent(portfolio.email)}`}>{portfolio.email}<ArrowUpRight size={15}/></a> : <p>Email address coming soon</p>}</div></div><div className="contact-social-label">FIND ME AROUND THE WEB</div><SocialLinks/><p className="contact-note">Social links are waiting for the real profiles.</p></div><ContactForm/></div></section></main>
+    <footer className="site-footer"><div className="section-shell"><div className="footer-top"><div><a className="brand footer-brand" href="#home">SANJIT LAMSAL<span>.</span></a><p>{portfolio.tagline}</p></div><nav aria-label="Footer navigation">{['Home', 'About', 'Projects', 'Contact'].map(item => <a href={`#${item.toLowerCase()}`} key={item}>{item}</a>)}</nav><SocialLinks/></div><div className="footer-bottom"><span>© {new Date().getFullYear()} Sanjit Lamsal. All rights reserved.</span><span className="made-with">Made with curiosity <Heart size={12}/></span><a href="#home" className="back-top">Back to top <ArrowUp size={14}/></a></div></div></footer>
+  </div>;
 }
